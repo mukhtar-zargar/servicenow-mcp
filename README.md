@@ -58,7 +58,15 @@ npx @modelcontextprotocol/inspector
 ```
 
 Point it at `http://localhost:8000/mcp`, choose Streamable HTTP, and supply a ServiceNow OAuth
-access token as the Bearer token to exercise the tools.
+access token as the Bearer token to exercise the tools. This is the closest MCP equivalent to a
+Swagger UI: it lists every tool with its schema and lets you call each one interactively.
+
+### List all tools (no server or ServiceNow connection needed)
+
+```bash
+.venv/Scripts/python scripts/list_tools.py         # human-readable catalog
+.venv/Scripts/python scripts/list_tools.py --json   # machine-readable (like an OpenAPI dump)
+```
 
 ## Deploy
 
