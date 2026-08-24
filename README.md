@@ -1,0 +1,72 @@
+# ServiceNow MCP Server
+
+A self-hosted [Model Context Protocol](https://modelcontextprotocol.io) server that exposes a
+**ServiceNow** instance to MCP clients such as **Microsoft Copilot Studio** (and any other MCP
+client, e.g. Claude). It runs entirely on **standard ServiceNow licensing** by calling the
+platform's REST APIs (Table / Aggregate / CMDB), and uses **per-user OAuth 2.0 token
+passthrough** so every call runs as the signed-in user with their own ACLs enforced.
+
+## Why this exists
+
+The target instance is on a standard ServiceNow license, so ServiceNow's native MCP Server
+Console (Now Assist / AI Native SKU only) is unavailable. This server is a portable, reusable
+integration layer — one MCP server, usable across clients and across AI front-ends — instead of
+a Copilot-Studio-specific connector.
+
+## How auth works (token passthrough)
+
+```
+User ⇄ Copilot Studio  --(per-user OAuth: ServiceNow access token as Bearer)-->  this server
+                                                       │ forwards the same Bearer token
+                                                       ▼
+                                          ServiceNow REST APIs (ACLs enforced as that user)
+```
+
+The server stores **no** user credentials. It reads the incoming `Authorization: Bearer <token>`
+header and forwards it verbatim to ServiceNow. See [`auth.py`](src/servicenow_mcp/auth.py).
+
+## Tools
+
+**Tier 1 — direct retrieval (read-only):**
+`get_incident`, `list_incidents`, `get_change_request`, `list_change_requests`,
+`get_service_request`, `list_service_requests`, `get_configuration_item`,
+`find_configuration_items`, `search_knowledge`, `get_knowledge_article`, `lookup_user`,
+`lookup_group`.
+
+**Tier 2 — deterministic logic:**
+`correlate_changes_to_incident`, `get_incident_trends`, `get_ci_impact`,
+`find_similar_incidents`, `get_incident_context`.
+
+Root-cause analysis and final similar-incident ranking are intentionally left to the agent's
+reasoning, fed by `get_incident_context` / `find_similar_incidents`.
+
+## Run locally
+
+```bash
+python -m venv .venv
+.venv/Scripts/pip install -e ".[dev]"      # Windows; use .venv/bin on macOS/Linux
+cp .env.example .env                        # set SERVICENOW_INSTANCE_URL
+SERVICENOW_INSTANCE_URL=https://devXXXXX.service-now.com .venv/Scripts/servicenow-mcp
+```
+
+The server listens on `http://HOST:PORT/mcp` (Streamable HTTP) with a `/health` probe.
+
+### Inspect with MCP Inspector
+
+```bash
+npx @modelcontextprotocol/inspector
+```
+
+Point it at `http://localhost:8000/mcp`, choose Streamable HTTP, and supply a ServiceNow OAuth
+access token as the Bearer token to exercise the tools.
+
+## Deploy
+
+Container image + Azure Container Apps. See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) for the
+ServiceNow OAuth app registration, Copilot Studio wiring, and infra.
+
+## Tests
+
+```bash
+.venv/Scripts/pytest
+```
