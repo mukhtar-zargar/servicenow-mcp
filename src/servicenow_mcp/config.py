@@ -9,6 +9,8 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 
+from dotenv import load_dotenv
+
 
 @dataclass(frozen=True)
 class Settings:
@@ -47,7 +49,14 @@ def _get_int(name: str, default: int) -> int:
 
 
 def load_settings() -> Settings:
-    """Build :class:`Settings` from the environment, validating required keys."""
+    """Build :class:`Settings` from the environment, validating required keys.
+
+    Loads a ``.env`` file from the current working directory first (if
+    present), without overriding variables already set in the real
+    environment — so container/CI env vars still take precedence.
+    """
+    load_dotenv(override=False)
+
     instance_url = os.environ.get("SERVICENOW_INSTANCE_URL", "").strip().rstrip("/")
     if not instance_url:
         raise RuntimeError(

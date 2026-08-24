@@ -40,6 +40,8 @@ def test_clamp_limit():
 
 def test_load_settings_requires_instance(monkeypatch):
     monkeypatch.delenv("SERVICENOW_INSTANCE_URL", raising=False)
+    # Prevent a real .env in the cwd from repopulating the var during the test.
+    monkeypatch.setattr("servicenow_mcp.config.load_dotenv", lambda *a, **k: None)
     with pytest.raises(RuntimeError):
         load_settings()
 
