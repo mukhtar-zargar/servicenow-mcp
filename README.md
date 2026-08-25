@@ -73,6 +73,10 @@ Swagger UI: it lists every tool with its schema and lets you call each one inter
 Container image + Azure Container Apps. See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) for the
 ServiceNow OAuth app registration, Copilot Studio wiring, and infra.
 
+For a full click-by-click walkthrough — including exposing a local server via a dev tunnel,
+creating the agent from scratch, and the two-user ACL test — see
+[`docs/COPILOT_STUDIO_SETUP.md`](docs/COPILOT_STUDIO_SETUP.md).
+
 ## Tests
 
 ```bash

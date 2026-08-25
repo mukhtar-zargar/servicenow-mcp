@@ -3,6 +3,10 @@
 This guide covers: (1) registering the ServiceNow OAuth app, (2) hosting the MCP server,
 (3) wiring it into Copilot Studio, and (4) the critical Phase-0 auth verification.
 
+> Want a literal click-by-click walkthrough, including creating the Copilot Studio agent from
+> scratch and exposing a local server via a dev tunnel? See
+> [COPILOT_STUDIO_SETUP.md](COPILOT_STUDIO_SETUP.md).
+
 ---
 
 ## 1. ServiceNow — register an OAuth API endpoint (per instance)
