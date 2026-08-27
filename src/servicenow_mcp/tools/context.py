@@ -18,7 +18,7 @@ from ..config import Settings
 from ..servicenow import ServiceNowClient
 from .changes import FIELDS as CHANGE_FIELDS
 from .cmdb import _relationships
-from .common import error_result, not_found
+from .common import READ_ONLY, error_result, not_found
 
 _FMT = "%Y-%m-%d %H:%M:%S"
 
@@ -31,7 +31,7 @@ _INCIDENT_FIELDS = [
 
 
 def register(mcp: FastMCP, client: ServiceNowClient, settings: Settings) -> None:
-    @mcp.tool()
+    @mcp.tool(annotations=READ_ONLY)
     async def get_incident_context(
         ctx: Context,
         incident_number: str,

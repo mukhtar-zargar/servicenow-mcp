@@ -13,7 +13,7 @@ from mcp.server.fastmcp import Context, FastMCP
 from ..auth import get_bearer_token
 from ..config import Settings
 from ..servicenow import ServiceNowClient
-from .common import error_result, join
+from .common import READ_ONLY, error_result, join
 
 _ALLOWED_GROUP_BY = {
     "category", "subcategory", "priority", "urgency", "impact", "state",
@@ -22,7 +22,7 @@ _ALLOWED_GROUP_BY = {
 
 
 def register(mcp: FastMCP, client: ServiceNowClient, settings: Settings) -> None:
-    @mcp.tool()
+    @mcp.tool(annotations=READ_ONLY)
     async def get_incident_trends(
         ctx: Context,
         group_by: str,

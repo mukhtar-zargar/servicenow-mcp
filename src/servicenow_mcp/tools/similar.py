@@ -16,7 +16,7 @@ from mcp.server.fastmcp import Context, FastMCP
 from ..auth import get_bearer_token
 from ..config import Settings
 from ..servicenow import ServiceNowClient
-from .common import error_result, not_found
+from .common import READ_ONLY, error_result, not_found
 
 _STOPWORDS = {
     "the", "a", "an", "is", "are", "was", "were", "to", "of", "in", "on", "for",
@@ -27,7 +27,7 @@ _CANDIDATE_MULTIPLIER = 5
 
 
 def register(mcp: FastMCP, client: ServiceNowClient, settings: Settings) -> None:
-    @mcp.tool()
+    @mcp.tool(annotations=READ_ONLY)
     async def find_similar_incidents(
         ctx: Context,
         incident_number: str,

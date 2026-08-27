@@ -16,13 +16,13 @@ from ..auth import get_bearer_token
 from ..config import Settings
 from ..servicenow import ServiceNowClient
 from .changes import FIELDS as CHANGE_FIELDS
-from .common import error_result, not_found
+from .common import READ_ONLY, error_result, not_found
 
 _FMT = "%Y-%m-%d %H:%M:%S"
 
 
 def register(mcp: FastMCP, client: ServiceNowClient, settings: Settings) -> None:
-    @mcp.tool()
+    @mcp.tool(annotations=READ_ONLY)
     async def correlate_changes_to_incident(
         ctx: Context,
         incident_number: str,

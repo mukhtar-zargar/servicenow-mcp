@@ -48,6 +48,15 @@ class ServiceNowClient:
             "Accept": "application/json",
         }
 
+    @staticmethod
+    def _check(resp: httpx.Response) -> None:
+        if resp.status_code == 401:
+            raise ServiceNowError(401, "ServiceNow rejected the token (unauthorized).")
+        if resp.status_code == 403:
+            raise ServiceNowError(403, "ServiceNow denied access (insufficient rights/ACL).")
+        if resp.status_code >= 400:
+            raise ServiceNowError(resp.status_code, _extract_error(resp))
+
     async def _get(self, token: str, url: str, params: dict[str, Any]) -> dict[str, Any]:
         try:
             resp = await self._client().get(
@@ -57,16 +66,32 @@ class ServiceNowClient:
                 timeout=self._settings.request_timeout,
             )
         except httpx.RequestError as exc:  # network/DNS/timeout
-            raise ServiceNowError(502, f"Could not reach ServiceNow: {exc}") from exc
-
-        if resp.status_code == 401:
-            raise ServiceNowError(401, "ServiceNow rejected the token (unauthorized).")
-        if resp.status_code == 403:
-            raise ServiceNowError(403, "ServiceNow denied access (insufficient rights/ACL).")
-        if resp.status_code >= 400:
-            raise ServiceNowError(resp.status_code, _extract_error(resp))
-
+            # Some httpx exceptions (esp. timeouts) stringify to "" — always
+            # include the exception type so the cause is still diagnosable.
+            detail = str(exc) or type(exc).__name__
+            raise ServiceNowError(502, f"Could not reach ServiceNow: {detail}") from exc
+        self._check(resp)
         return resp.json()
+
+    async def _write(
+        self, token: str, method: str, url: str, params: dict[str, Any], body: dict[str, Any]
+    ) -> dict[str, Any]:
+        try:
+            resp = await self._client().request(
+                method,
+                url,
+                params=params,
+                json=body,
+                headers=self._headers(token),
+                timeout=self._settings.request_timeout,
+            )
+        except httpx.RequestError as exc:  # network/DNS/timeout
+            # Some httpx exceptions (esp. timeouts) stringify to "" — always
+            # include the exception type so the cause is still diagnosable.
+            detail = str(exc) or type(exc).__name__
+            raise ServiceNowError(502, f"Could not reach ServiceNow: {detail}") from exc
+        self._check(resp)
+        return resp.json().get("result", {})
 
     # -- Table API --------------------------------------------------------
 
@@ -150,6 +175,35 @@ class ServiceNowClient:
                 return None
             raise
         return data.get("result")
+
+    async def create_record(
+        self, token: str, table: str, fields: dict[str, Any]
+    ) -> dict[str, Any]:
+        """POST a new record. ``fields`` values may be display values (e.g. a
+        group name instead of its sys_id) — ServiceNow resolves them."""
+        params = {
+            "sysparm_display_value": "true",
+            "sysparm_input_display_value": "true",
+            "sysparm_exclude_reference_link": "true",
+        }
+        return await self._write(
+            token, "POST", f"{self._settings.table_api}/{table}", params, fields
+        )
+
+    async def update_record(
+        self, token: str, table: str, sys_id: str, fields: dict[str, Any]
+    ) -> dict[str, Any]:
+        """PATCH an existing record (partial update); same display-value rules
+        as :meth:`create_record`. A journal field like ``work_notes`` appends
+        rather than overwriting."""
+        params = {
+            "sysparm_display_value": "true",
+            "sysparm_input_display_value": "true",
+            "sysparm_exclude_reference_link": "true",
+        }
+        return await self._write(
+            token, "PATCH", f"{self._settings.table_api}/{table}/{sys_id}", params, fields
+        )
 
     # -- Aggregate (stats) API -------------------------------------------
 

@@ -9,7 +9,7 @@ from mcp.server.fastmcp import Context, FastMCP
 from ..auth import get_bearer_token
 from ..config import Settings
 from ..servicenow import ServiceNowClient
-from .common import error_result, join, like, not_found
+from .common import READ_ONLY, error_result, join, like, not_found
 
 TABLE = "kb_knowledge"
 FIELDS = [
@@ -19,7 +19,7 @@ FIELDS = [
 
 
 def register(mcp: FastMCP, client: ServiceNowClient, settings: Settings) -> None:
-    @mcp.tool()
+    @mcp.tool(annotations=READ_ONLY)
     async def search_knowledge(
         ctx: Context,
         text: str,
@@ -53,7 +53,7 @@ def register(mcp: FastMCP, client: ServiceNowClient, settings: Settings) -> None
             return error_result(exc)
         return {"count": len(rows), "articles": rows}
 
-    @mcp.tool()
+    @mcp.tool(annotations=READ_ONLY)
     async def get_knowledge_article(ctx: Context, number: str) -> dict[str, Any]:
         """Retrieve the full text of a knowledge article by number (e.g. KB0010001)."""
         try:

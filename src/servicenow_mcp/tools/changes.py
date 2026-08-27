@@ -9,7 +9,7 @@ from mcp.server.fastmcp import Context, FastMCP
 from ..auth import get_bearer_token
 from ..config import Settings
 from ..servicenow import ServiceNowClient
-from .common import eq, error_result, join, like, not_found
+from .common import READ_ONLY, eq, error_result, join, like, not_found
 
 TABLE = "change_request"
 FIELDS = [
@@ -21,7 +21,7 @@ FIELDS = [
 
 
 def register(mcp: FastMCP, client: ServiceNowClient, settings: Settings) -> None:
-    @mcp.tool()
+    @mcp.tool(annotations=READ_ONLY)
     async def get_change_request(ctx: Context, number: str) -> dict[str, Any]:
         """Retrieve a single change request by its number (e.g. CHG0030001)."""
         try:
@@ -33,7 +33,7 @@ def register(mcp: FastMCP, client: ServiceNowClient, settings: Settings) -> None
             return not_found("change request", number)
         return {"change_request": record}
 
-    @mcp.tool()
+    @mcp.tool(annotations=READ_ONLY)
     async def list_change_requests(
         ctx: Context,
         text: str | None = None,

@@ -76,3 +76,46 @@ async def test_aggregate_passes_group_by():
 async def test_get_by_sys_id_404_returns_none():
     client = _client(lambda r: httpx.Response(404, json={"error": {"message": "nope"}}))
     assert await client.get_by_sys_id("t", "cmdb_ci", "abc") is None
+
+
+async def test_create_record_posts_body_and_input_display_value():
+    captured = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured["method"] = request.method
+        captured["auth"] = request.headers.get("authorization")
+        captured["input_display_value"] = request.url.params.get("sysparm_input_display_value")
+        captured["body"] = request.content
+        return httpx.Response(201, json={"result": {"number": "INC0010002", "sys_id": "abc123"}})
+
+    client = _client(handler)
+    result = await client.create_record(
+        "usertoken", "incident", {"short_description": "printer down"}
+    )
+    assert captured["method"] == "POST"
+    assert captured["auth"] == "Bearer usertoken"
+    assert captured["input_display_value"] == "true"
+    assert b"printer down" in captured["body"]
+    assert result == {"number": "INC0010002", "sys_id": "abc123"}
+
+
+async def test_update_record_patches_specific_sys_id():
+    captured = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured["method"] = request.method
+        captured["url"] = str(request.url).split("?")[0]
+        return httpx.Response(200, json={"result": {"number": "INC0010002"}})
+
+    client = _client(handler)
+    result = await client.update_record("t", "incident", "abc123", {"state": "Resolved"})
+    assert captured["method"] == "PATCH"
+    assert captured["url"].endswith("/incident/abc123")
+    assert result == {"number": "INC0010002"}
+
+
+async def test_create_record_403_becomes_servicenow_error():
+    client = _client(lambda r: httpx.Response(403, json={"error": {"message": "no create acl"}}))
+    with pytest.raises(ServiceNowError) as exc:
+        await client.create_record("t", "incident", {"short_description": "x"})
+    assert exc.value.status == 403

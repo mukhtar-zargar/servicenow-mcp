@@ -40,6 +40,18 @@ header and forwards it verbatim to ServiceNow. See [`auth.py`](src/servicenow_mc
 Root-cause analysis and final similar-incident ranking are intentionally left to the agent's
 reasoning, fed by `get_incident_context` / `find_similar_incidents`.
 
+**Write tools (incidents only, confirm-gated):**
+`create_incident`, `update_incident`, `add_work_note`. Every read tool is marked
+`readOnlyHint=true` in its MCP annotations (so MCP clients that respect the hint, e.g. Microsoft
+365 Copilot, never prompt for confirmation on a lookup); the write tools omit that hint so
+compliant clients *do* prompt. That client-side behavior isn't relied on alone, though — each
+write tool also defaults to `confirm=false`, in which case it returns a **preview** of the exact
+fields it would write without contacting ServiceNow at all. Only a call with `confirm=true`
+actually performs the write. This makes the safety belt-and-suspenders and independent of which
+MCP client is calling, consistent with this server being client-agnostic. See
+[`tools/common.py`](src/servicenow_mcp/tools/common.py)'s `preview()` and
+[`tools/incidents.py`](src/servicenow_mcp/tools/incidents.py).
+
 ## Run locally
 
 ```bash

@@ -119,7 +119,12 @@ above does not work — verify before building it.
 
 - MCP connectivity in Copilot Studio rides on a Power Platform connector under the hood, so it is
   subject to **Power Platform DLP** policies and **Copilot Credit** metering (per tool call).
-- Phase 1 is **read-only** — no write tools are registered. Write operations (create/update) come
-  later behind confirmation topics.
+- Write tools (`create_incident`, `update_incident`, `add_work_note`) exist and are confirm-gated:
+  each defaults to `confirm=false` and returns a preview instead of touching ServiceNow, only
+  executing once called again with `confirm=true`. They're also marked without the
+  `readOnlyHint` MCP annotation, so compliant clients (Microsoft 365 Copilot, and Copilot Studio
+  as that support lands) show their own native confirmation prompt on top. See
+  [COPILOT_STUDIO_SETUP.md](COPILOT_STUDIO_SETUP.md) for the agent-instructions wording that
+  reinforces this.
 - The server caps result sizes (`SERVICENOW_MAX_LIMIT`) and sanitizes free-text query terms to
   prevent overly broad or injected encoded queries.

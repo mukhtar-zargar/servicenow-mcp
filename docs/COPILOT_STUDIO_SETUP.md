@@ -87,8 +87,10 @@ Endpoints you'll reuse in Part 4:
 2. Fill in:
    - **Server name:** `ServiceNow`
    - **Server description:** "ServiceNow incidents, changes, service requests, CIs, knowledge,
-     users/groups, plus correlation/trend/impact/similar-incident tools. Read-only." (The
-     orchestrator uses this text to decide when to call the server, so be specific.)
+     users/groups, plus correlation/trend/impact/similar-incident tools. Incident
+     create/update/work-notes are supported but require explicit user confirmation before
+     executing." (The orchestrator uses this text to decide when to call the server, so be
+     specific.)
    - **Server URL:** `<tunnel-url>/mcp` from Part 1, e.g.
      `https://abcd1234-8000.usw2.devtunnels.ms/mcp`
 3. **Authentication → OAuth 2.0 → Manual:**
@@ -101,7 +103,7 @@ Endpoints you'll reuse in Part 4:
 5. Go back to ServiceNow (Part 2's OAuth app) and paste that callback URL into the
    **Redirect URL** field. Save. This closes the OAuth loop between the two systems.
 6. Back in Copilot Studio, **Create a new connection** for the tool, then **Add to agent**.
-7. All 17 tools should now appear as agent actions (matches
+7. All 21 tools should now appear as agent actions (matches
    `.venv/Scripts/python scripts/list_tools.py`). If they don't appear, see Troubleshooting below.
 
 ---
@@ -111,8 +113,8 @@ Endpoints you'll reuse in Part 4:
 Edit the agent's **Instructions** (Overview page → Instructions → Edit) with something like:
 
 ```
-You help users look up and reason about ServiceNow records. You are READ-ONLY — never claim to
-create, update, or close a record.
+You help users look up, reason about, and (when explicitly asked) create or update ServiceNow
+incidents.
 
 Use the ServiceNow tools as follows:
 - Direct lookups (a specific number, or "list incidents assigned to X"): use the matching
@@ -128,8 +130,28 @@ Use the ServiceNow tools as follows:
 - Trends/analytics ("incidents by category last 30 days"): use get_incident_trends. Never try to
   count records yourself from a list — always use the aggregation tool.
 
-Always cite the record number(s) you found. If a tool returns an "authentication_required" or
-"servicenow_error" result, tell the user plainly rather than guessing at data.
+WRITE OPERATIONS (create_incident, update_incident, add_work_note) are different — follow this
+exact sequence every time, no exceptions:
+1. If an incident is being reported by the person you're talking to, for themselves, leave the
+   `caller` argument to create_incident UNSET — the server automatically attributes it to the
+   real signed-in ServiceNow user, which is more reliable than guessing from a name. Only pass
+   `caller` explicitly when the incident is being reported on someone else's behalf, and in that
+   case call lookup_user first to resolve the correct person before passing their name.
+2. Call the write tool WITHOUT confirm (or confirm=false). It will not change anything; it
+   returns a preview of the exact fields that would be written — including who the caller will
+   be, so the user can catch a wrong attribution before anything is created.
+3. Show the user that preview in plain language and explicitly ask them to confirm.
+4. Only if the user clearly says yes, call the same tool again with confirm=true.
+5. Never set confirm=true on the first call, and never infer approval from an ambiguous or
+   unrelated user message — ask directly and wait for a clear yes.
+
+If the user asks "who am I" or you need to sanity-check the signed-in identity, call
+get_current_user — it resolves the real ServiceNow account behind the session, which may differ
+from the display name Copilot Studio shows for that person.
+
+Always cite the record number(s) you found or created. If a tool returns an
+"authentication_required" or "servicenow_error" result, tell the user plainly rather than
+guessing at data.
 ```
 
 Adjust tone/scope to your engagement. For the full tool list with parameters at any time, run
@@ -152,6 +174,12 @@ Adjust tone/scope to your engagement. For the full tool list with parameters at 
    - Confirm the first, more-privileged user can still see it.
    - If both users see everything (or nothing), the token isn't actually being enforced per-user —
      stop and revisit Part 4's OAuth config before doing anything further with this agent.
+5. **Write-tool check:** ask the agent to `create an incident: printer on 3rd floor is jammed`.
+   - It should describe what it *would* create and ask you to confirm — it should **not** create
+     anything yet. If the agent creates the record immediately without asking, fix the agent
+     instructions in Part 5 before using write tools for real.
+   - Say yes. Confirm the agent then calls the tool again and gives you back a real incident
+     number. Verify that record actually exists in ServiceNow.
 
 ---
 

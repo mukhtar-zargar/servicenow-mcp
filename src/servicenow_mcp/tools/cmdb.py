@@ -15,7 +15,7 @@ from mcp.server.fastmcp import Context, FastMCP
 from ..auth import get_bearer_token
 from ..config import Settings
 from ..servicenow import ServiceNowClient
-from .common import error_result, like, not_found
+from .common import READ_ONLY, error_result, like, not_found
 
 CI_TABLE = "cmdb_ci"
 REL_TABLE = "cmdb_rel_ci"
@@ -48,7 +48,7 @@ def register(mcp: FastMCP, client: ServiceNowClient, settings: Settings) -> None
         )
         return rows[0] if rows else None
 
-    @mcp.tool()
+    @mcp.tool(annotations=READ_ONLY)
     async def get_configuration_item(ctx: Context, name_or_sys_id: str) -> dict[str, Any]:
         """Look up a Configuration Item (CI) by name or sys_id."""
         try:
@@ -60,7 +60,7 @@ def register(mcp: FastMCP, client: ServiceNowClient, settings: Settings) -> None
             return not_found("configuration item", name_or_sys_id)
         return {"configuration_item": record}
 
-    @mcp.tool()
+    @mcp.tool(annotations=READ_ONLY)
     async def find_configuration_items(
         ctx: Context,
         text: str,
@@ -84,7 +84,7 @@ def register(mcp: FastMCP, client: ServiceNowClient, settings: Settings) -> None
             return error_result(exc)
         return {"count": len(rows), "configuration_items": rows}
 
-    @mcp.tool()
+    @mcp.tool(annotations=READ_ONLY)
     async def get_ci_impact(
         ctx: Context,
         name_or_sys_id: str,

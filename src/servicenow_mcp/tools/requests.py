@@ -13,7 +13,7 @@ from mcp.server.fastmcp import Context, FastMCP
 from ..auth import get_bearer_token
 from ..config import Settings
 from ..servicenow import ServiceNowClient
-from .common import error_result, like, not_found
+from .common import READ_ONLY, error_result, like, not_found
 
 REQ_FIELDS = [
     "number", "short_description", "request_state", "stage", "priority",
@@ -27,7 +27,7 @@ RITM_FIELDS = [
 
 
 def register(mcp: FastMCP, client: ServiceNowClient, settings: Settings) -> None:
-    @mcp.tool()
+    @mcp.tool(annotations=READ_ONLY)
     async def get_service_request(ctx: Context, number: str) -> dict[str, Any]:
         """Retrieve a service request by number.
 
@@ -56,7 +56,7 @@ def register(mcp: FastMCP, client: ServiceNowClient, settings: Settings) -> None
             return not_found("service request", number)
         return {key: record}
 
-    @mcp.tool()
+    @mcp.tool(annotations=READ_ONLY)
     async def list_service_requests(
         ctx: Context,
         text: str | None = None,
